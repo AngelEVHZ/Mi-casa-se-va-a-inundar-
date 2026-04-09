@@ -194,13 +194,6 @@
     .verdict-actions{
       width:100%;max-width:400px;display:flex;gap:10px;margin-top:14px;
     }
-    .btn-share{
-      flex:1;background:linear-gradient(90deg,#00b4d8,#0077b6);
-      color:#fff;border:none;border-radius:14px;padding:14px;
-      font-size:14px;font-weight:800;cursor:pointer;font-family:'Nunito',sans-serif;
-      box-shadow:0 4px 16px rgba(0,119,182,.35);transition:all .2s;
-    }
-    .btn-share:hover{transform:translateY(-2px);}
     .btn-retry{
       flex:1;background:#fff;color:#0077b6;border:2px solid #c0dff0;
       border-radius:14px;padding:14px;font-size:14px;font-weight:800;
@@ -248,10 +241,11 @@
   <span class="wave-emoji">🌊</span>
   <h1 class="landing-title">¿Mi casa se va<br>a <span>inundar?</span></h1>
   <p class="landing-sub">
-    Aquí en Tabasco ya sabemos lo que es el agua. Pero el mar tiene otros planes para los próximos años. Señala tu casa y te decimos si debes preocuparte... o comprar cayuco.
+    Un proyecto para concientizar sobre el cambio climático y la subida del nivel del mar. Señala tu casa en el mapa y te decimos si debes preocuparte... o comprar cayuco.
   </p>
-  <button class="btn-primary" onclick="goTo('s-map')">¡A ver qué dice! →</button>
-  <p class="landing-note">Datos del IPCC AR6 · Solo educativo · El 2007 fue solo el aperitivo*</p>
+  <button class="btn-primary" onclick="goTo('s-map')">Descubre si tu casa sobrevive 🌊</button>
+  <p class="landing-note">Datos del IPCC AR6 · Proyecto educativo · Cambio climático real · El 2007 fue solo el aperitivo*</p>
+  <p class="landing-note" style="margin-top:8px;opacity:.55;">Hecho por <strong style="color:rgba(255,255,255,.7)">Angel Valenzuela</strong></p>
 
   <div class="waves-bottom">
     <svg viewBox="0 0 1440 120" xmlns="http://www.w3.org/2000/svg">
@@ -269,7 +263,7 @@
     <div class="step-badge">Paso 1 de 1</div>
   </div>
   <div class="map-instruction">
-    👇 Toca exactamente dónde está tu casa, chico
+    👇 Toca exactamente dónde está tu casa
   </div>
   <div id="map"></div>
   <div class="map-footer">
@@ -301,7 +295,6 @@
   <div class="verdict-card" id="verdictCard">
     <div class="card-gradient">
       <div class="card-brand">🌊 SeaRise</div>
-      <div class="card-share-badge">📸 Compartir</div>
       <span class="card-emoji" id="vEmoji">🏠</span>
       <div class="card-verdict-label">El veredicto es...</div>
       <div class="card-verdict-title" id="vTitle">Cargando...</div>
@@ -349,7 +342,6 @@
   </div>
 
   <div class="verdict-actions">
-    <button class="btn-share" onclick="compartir()">📸 Compartir resultado</button>
     <button class="btn-retry" onclick="reintentar()">🔄 Probar otra casa</button>
   </div>
 
@@ -390,10 +382,10 @@ const VERDICTS = [
     emojis:['🛶','🌊','🐟','🤿'],
     titles:['¡El mar ya tiene tus llaves!','¡Ya eres vecino del Golfo!','¡El agua ya pagó renta!','Spoiler: sí se inunda'],
     msgs:[
-      (m,y)=>`Con apenas ${m.toFixed(1)}m sobre el mar proyectado pa' ${y}, tu casa ya tiene dirección en el fondo del golfo. El 2007 fue de práctica comparado con esto. Habla con Protección Civil, esto va en serio. 🌊`,
-      (m,y)=>`Mira chico, ${m.toFixed(1)}m de margen no alcanza ni pa' poner la tele a salvo. Para ${y} el mar va a conocer tu sala mejor que tus visitas. Sálvate lo que puedas. 📺`,
-      (m,y)=>`Pa' ${y} el agua no te va a pedir permiso pa' entrar, con ${m.toFixed(1)}m de margen el mar ya es básicamente tu copropiedad. Los peces van a ser tus vecinos más puntuales. 🐠`,
-      (m,y)=>`${m.toFixed(1)}m. ESO es lo que te separa del mar pa' ${y}. Para que te des una idea: eso es menos que tu vecino de enfrente que nunca saluda. Muy poca distancia, chico. 😬`,
+      (m,y)=>`Con apenas ${m.toFixed(1)}m sobre el mar proyectado para ${y}, tu casa ya tiene dirección en el fondo. El 2007 fue de práctica comparado con esto. Habla con Protección Civil, esto va en serio. 🌊`,
+      (m,y)=>`${m.toFixed(1)}m de margen no alcanza ni para poner la tele a salvo. Para ${y} el mar va a conocer tu sala mejor que tus visitas. Sálvate lo que puedas. 📺`,
+      (m,y)=>`Para ${y} el agua no te va a pedir permiso para entrar, con ${m.toFixed(1)}m de margen el mar ya es básicamente tu copropiedad. Los peces van a ser tus vecinos más puntuales. 🐠`,
+      (m,y)=>`${m.toFixed(1)}m. ESO es lo que te separa del mar para ${y}. Para que te des una idea: eso es menos que la distancia a tu vecino de enfrente. Muy poca distancia. 😬`,
     ],
     class:'v-atlantis', barWidth:10,
     note:'Zona de alto riesgo costero. Consulta con Protección Civil. El 2007 fue una advertencia, no el final.'
@@ -403,52 +395,52 @@ const VERDICTS = [
     emojis:['😰','🌀','⛵','😬'],
     titles:['¡Aguas con el agua!','El mar tiene tus datos','¡Consíguete una panga!','Situación: complicada'],
     msgs:[
-      (m,y)=>`${m.toFixed(1)}m de margen pa' ${y}. Aquí en Tabasco ya sabemos que cuando el Grijalva se enoja se enoja de a de veras, y ahora imagínate con el mar también queriendo entrar. El agua trabaja en equipo. 🌀`,
-      (m,y)=>`Pa' ${y} tienes ${m.toFixed(1)}m entre tú y el desastre. En Tabasco eso se llama "martes de temporal". No es para que entres en pánico, pero tampoco para que te quedes sin plan B. 💧`,
-      (m,y)=>`Con ${m.toFixed(1)}m de margen pa' ${y}, un huracán con ganas te puede dejar la sala como alberca. Y en Tabasco los huracanes SÍ tienen ganas, chico. Pregúntale al 2007. 🌀`,
-      (m,y)=>`${m.toFixed(1)}m pa' ${y}. O sea que si el mar estornuda fuerte, llega a tu puerta. Empieza a quererle a tus muebles de plástico, esos sí flotan. 🪑`,
+      (m,y)=>`${m.toFixed(1)}m de margen para ${y}. Cuando el mar y la lluvia deciden trabajar en equipo, ese margen se va muy rápido. El agua siempre encuentra la forma. 🌀`,
+      (m,y)=>`Para ${y} tienes ${m.toFixed(1)}m entre tú y el desastre. Eso se llama "margen de temporal". No es para que entres en pánico, pero tampoco para quedarte sin plan B. 💧`,
+      (m,y)=>`Con ${m.toFixed(1)}m de margen para ${y}, un huracán con ganas te puede dejar la sala como alberca. Pregúntale al 2007 cómo se siente eso. 🌀`,
+      (m,y)=>`${m.toFixed(1)}m para ${y}. O sea que si el mar estornuda fuerte, llega a tu puerta. Empieza a quererle a tus muebles de plástico, esos sí flotan. 🪑`,
     ],
     class:'v-danger', barWidth:30,
-    note:'Zona vulnerable a tormentas tropicales. En Tabasco "aguas" no es solo un dicho, es protocolo.'
+    note:'Zona vulnerable a tormentas tropicales. El cambio climático no avisa, pero los datos sí.'
   },
   {
     key:'watch', minMargin:3, maxMargin:6,
     emojis:['🤔','👀','🌧️','😅'],
     titles:['Tá medio cañón','No está de más preocuparse','El mar te tiene en su lista','Situación: vigilar'],
     msgs:[
-      (m,y)=>`${m.toFixed(1)}m de margen pa' ${y}. No estás en lo peor, pero en Tabasco ya sabemos: si no es el Usumacinta, es el Grijalva; si no es el Grijalva, es la lluvia; y ahora va a ser también el mar. El agua siempre encuentra la forma. 💧`,
-      (m,y)=>`Pa' ${y} tienes ${m.toFixed(1)}m de margen. Eso está bien... hasta que llegue un huracán con actitud. Aquí en Tabasco sabemos que el agua no pide cita previa antes de visitar. 🌧️`,
-      (m,y)=>`${m.toFixed(1)}m pa' ${y}. No vas a necesitar un bote mañana, pero tampoco te hagas el occiso con el tema. Tus abuelos ya vivieron el 2007 y saben que el agua en Tabasco es muy creativa. 🏠`,
-      (m,y)=>`Para ${y} tienes ${m.toFixed(1)}m sobre el nivel proyectado. Estás a salvo de momento, pero el mar está tomando nota. Guarda tantito los muebles del patio cuando llegue temporada. 🌿`,
+      (m,y)=>`${m.toFixed(1)}m de margen para ${y}. No estás en lo peor, pero el agua siempre encuentra la forma: si no es la lluvia, es la marea; si no es la marea, es el mar. 💧`,
+      (m,y)=>`Para ${y} tienes ${m.toFixed(1)}m de margen. Eso está bien... hasta que llegue un huracán con actitud. El agua no pide cita previa antes de visitar. 🌧️`,
+      (m,y)=>`${m.toFixed(1)}m para ${y}. No vas a necesitar un cayuco mañana, pero tampoco te hagas el occiso con el tema. El 2007 le enseñó a mucha gente que el agua es muy creativa. 🏠`,
+      (m,y)=>`Para ${y} tienes ${m.toFixed(1)}m sobre el nivel proyectado. Estás a salvo de momento, pero el mar está tomando nota. Guarda los muebles del patio cuando llegue temporada. 🌿`,
     ],
     class:'v-watch', barWidth:55,
-    note:'Vulnerable ante huracanes mayores. Un seguro de daños nunca está de más por estos rumbos.'
+    note:'Vulnerable ante huracanes mayores. Un seguro de daños nunca está de más en zonas costeras.'
   },
   {
     key:'good', minMargin:6, maxMargin:10,
     emojis:['😌','🙂','🌴','😎'],
-    titles:['Por ahorita te la rifas','De momento vas bien','Tranquilo, chico','El mar no llega... todavía'],
+    titles:['Por ahorita te la rifas','De momento vas bien','Tranquilo por ahora','El mar no llega... todavía'],
     msgs:[
-      (m,y)=>`${m.toFixed(1)}m entre tú y el mar pa' ${y}. De momento estás bien, mejor que la mitad del estado en el 2007 eso sí. Pero en Tabasco uno nunca le dice "aquí no pasas" al agua, porque el agua siempre encuentra cómo. 🌿`,
-      (m,y)=>`Pa' ${y} tienes ${m.toFixed(1)}m de margen. El mar lo intenta pero no llega. Aunque si manda a un huracán Cat 5 de comisionado... ya sería otra conversación. Por ahora duerme tranquilo. 😴`,
-      (m,y)=>`${m.toFixed(1)}m sobre el nivel proyectado pa' ${y}. Estás a salvo, aunque "a salvo en Tabasco" es un concepto relativo porque aquí el agua tiene imaginación. De momento, tú ganas. 🏆`,
-      (m,y)=>`Para ${y} el mar no tiene planeado visitarte todavía. ${m.toFixed(1)}m de margen te da tiempo pa' vivir tranquilo... y pa' ayudarle a los vecinos que sí están más bajito. 🤝`,
+      (m,y)=>`${m.toFixed(1)}m entre tú y el mar para ${y}. De momento estás bien, mejor que muchos en el 2007 eso sí. Pero uno nunca le dice "aquí no pasas" al agua, porque el agua siempre encuentra cómo. 🌿`,
+      (m,y)=>`Para ${y} tienes ${m.toFixed(1)}m de margen. El mar lo intenta pero no llega. Aunque si manda un huracán Cat 5 de comisionado... ya sería otra conversación. Por ahora duerme tranquilo. 😴`,
+      (m,y)=>`${m.toFixed(1)}m sobre el nivel proyectado para ${y}. Estás a salvo, aunque el agua tiene imaginación. De momento, tú ganas. 🏆`,
+      (m,y)=>`Para ${y} el mar no tiene planeado visitarte todavía. ${m.toFixed(1)}m de margen te da tiempo para vivir tranquilo... y para ayudarle a los vecinos que sí están más bajito. 🤝`,
     ],
     class:'v-good', barWidth:75,
-    note:'Bajo riesgo para 2026-2050. En Tabasco nunca está de más tener un plan B con el agua.'
+    note:'Bajo riesgo para 2026-2050. Aunque nunca está de más tener un plan B con el agua.'
   },
   {
     key:'safe', minMargin:10, maxMargin:Infinity,
     emojis:['🥳','🎉','😎','🌟'],
-    titles:['¡Tás de pelos, chico!','¡Tu casa está bien acá arriba!','¡Salvo y sano!','El mar ni te pela'],
+    titles:['¡Estás de pelos!','¡Tu casa está bien acá arriba!','¡Salvo y sano!','El mar ni te pela'],
     msgs:[
-      (m,y)=>`¡${m.toFixed(0)}m sobre el nivel proyectado pa' ${y}! En Tabasco eso es un lujazo. Mientras medio estado anda viendo cómo crece el río, tú vas a estar de lo más tranquilo. ¡Disfrútalo! 🌴`,
-      (m,y)=>`${m.toFixed(0)}m de margen pa' ${y}. El mar tendría que subir tantísimo pa' alcanzarte que para entonces ya todos estaríamos viviendo en el espacio. Tu casa está bien, chico. 🚀`,
-      (m,y)=>`Pa' ${y} estás a ${m.toFixed(0)}m sobre el nivel del mar proyectado. Básicamente el océano te ve y dice "ese está muy alto, siguiente". Puedes dormir con las dos orejas, como dicen por acá. 😴`,
-      (m,y)=>`¡${m.toFixed(0)}m! Eso es mucho margen, chico. Para ${y} el mar ni se va a acordar que existes. Aprovecha y presume con los vecinos que están más bajito, pero con cariño. 😄`,
+      (m,y)=>`¡${m.toFixed(0)}m sobre el nivel proyectado para ${y}! Eso es un lujazo. Mientras otros andan buscando cayuco, tú vas a estar de lo más tranquilo. ¡Disfrútalo! 🌴`,
+      (m,y)=>`${m.toFixed(0)}m de margen para ${y}. El mar tendría que subir tantísimo para alcanzarte que para entonces ya todos estaríamos viviendo en el espacio. Tu casa está bien. 🚀`,
+      (m,y)=>`Para ${y} estás a ${m.toFixed(0)}m sobre el nivel del mar proyectado. Básicamente el océano te ve y dice "ese está muy alto, siguiente". Puedes dormir con las dos orejas. 😴`,
+      (m,y)=>`¡${m.toFixed(0)}m! Eso es mucho margen. Para ${y} el mar ni se va a acordar que existes. Aprovecha y ayuda a los vecinos que están más bajito. 😄`,
     ],
     class:'v-safe', barWidth:95,
-    note:'Sin riesgo significativo para 2026-2050. Eres de los afortunados en esta tierra de aguas.'
+    note:'Sin riesgo significativo para 2026-2050. Pero el cambio climático sigue siendo real para todos.'
   }
 ];
 
@@ -613,12 +605,12 @@ function reintentar() {
 
 // ── LOADING MESSAGES ──────────────────────────────────────────────────────────
 const LOAD_MESSAGES = [
-  { emoji:'🌊', msg:'Preguntándole al Grijalva y al Usumacinta sus planes...' },
-  { emoji:'🛶', msg:'Calculando si vas a necesitar cayuco o panga...' },
-  { emoji:'📊', msg:'Consultando datos del IPCC... hay muchos números, chico...' },
+  { emoji:'🌊', msg:'Preguntándole al océano sus planes a futuro...' },
+  { emoji:'🛶', msg:'Calculando si vas a necesitar cayuco o paraguas...' },
+  { emoji:'📊', msg:'Consultando datos del IPCC... hay muchos números...' },
   { emoji:'🌡️', msg:'El planeta dice que sí está caliente, gracias por preguntar...' },
   { emoji:'🗺️', msg:'Buscando tu casa en el mapa del futuro...' },
-  { emoji:'🤔', msg:'El mar está "evaluando opciones" pa\' tu colonia...' },
+  { emoji:'🤔', msg:'El mar está "evaluando opciones" para tu dirección...' },
 ];
 
 function resetLoadBar() {
