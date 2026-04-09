@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>¿Mi Casa Se Va a Inundar? 🌊</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet"/>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Nunito',sans-serif;overflow:hidden;height:100vh;background:#e0f7ff;}
+
+    /* ── SCREENS ──────────────────────────────────────── */
+    .screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+            justify-content:center;transition:all .5s cubic-bezier(.4,0,.2,1);}
+    .screen.hidden{opacity:0;pointer-events:none;transform:translateY(30px);}
+
+    /* ── SCREEN 1: LANDING ──────────────────────────────── */
+    #s-landing{
+      background:linear-gradient(160deg,#00b4d8 0%,#0077b6 50%,#023e8a 100%);
+      padding:32px 24px; text-align:center;
+    }
+    .wave-emoji{font-size:80px;animation:bob 2.5s ease-in-out infinite;display:block;margin-bottom:8px;}
+    @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+    .landing-title{font-size:32px;font-weight:900;color:#fff;line-height:1.15;margin-bottom:10px;}
+    .landing-title span{color:#ffe066;}
+    .landing-sub{font-size:15px;color:rgba(255,255,255,.75);max-width:340px;line-height:1.6;margin-bottom:36px;}
+    .btn-primary{
+      background:#ffe066;color:#023e8a;border:none;border-radius:50px;
+      padding:16px 40px;font-size:17px;font-weight:900;cursor:pointer;
+      box-shadow:0 6px 24px rgba(0,0,0,.25);transition:all .2s;font-family:'Nunito',sans-serif;
+    }
+    .btn-primary:hover{transform:translateY(-3px);box-shadow:0 10px 30px rgba(0,0,0,.3);}
+    .landing-note{margin-top:18px;font-size:11px;color:rgba(255,255,255,.45);}
+
+    /* Olas decorativas */
+    .waves-bottom{position:absolute;bottom:0;left:0;right:0;pointer-events:none;}
+    .waves-bottom svg{display:block;}
+
+    /* ── SCREEN 2: MAPA ─────────────────────────────────── */
+    #s-map{padding:0;justify-content:flex-start;background:#f0f9ff;}
+
+    .map-header{
+      width:100%;background:#fff;padding:14px 18px 12px;
+      border-bottom:2px solid #e0f0ff;z-index:1000;position:relative;
+      display:flex;align-items:center;gap:10px;flex-shrink:0;
+    }
+    .map-header .back-btn{
+      background:#e0f0ff;border:none;border-radius:50%;width:36px;height:36px;
+      font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    }
+    .map-header h2{font-size:16px;font-weight:800;color:#023e8a;flex:1;}
+    .map-header .step-badge{
+      background:#00b4d8;color:#fff;border-radius:50px;padding:4px 12px;
+      font-size:11px;font-weight:700;white-space:nowrap;
+    }
+
+    .map-instruction{
+      width:100%;background:linear-gradient(90deg,#00b4d8,#0077b6);
+      color:#fff;padding:10px 18px;font-size:13px;font-weight:700;
+      text-align:center;flex-shrink:0;
+    }
+
+    #map{width:100%;flex:1;}
+
+    .map-footer{
+      width:100%;background:#fff;padding:14px 18px;
+      border-top:2px solid #e0f0ff;flex-shrink:0;
+    }
+
+    /* Year selector */
+    .year-selector{margin-bottom:12px;}
+    .year-label{font-size:12px;color:#6080a0;font-weight:700;margin-bottom:6px;}
+    .year-btns{display:flex;gap:8px;}
+    .yr-btn{
+      flex:1;padding:8px;border-radius:10px;border:2px solid #e0f0ff;
+      background:#f0f9ff;color:#6080a0;font-size:13px;font-weight:700;
+      cursor:pointer;text-align:center;transition:all .18s;font-family:'Nunito',sans-serif;
+    }
+    .yr-btn:hover{border-color:#00b4d8;color:#00b4d8;}
+    .yr-btn.active{background:#00b4d8;border-color:#00b4d8;color:#fff;}
+
+    .btn-calcular{
+      width:100%;background:linear-gradient(90deg,#00b4d8,#0077b6);
+      color:#fff;border:none;border-radius:14px;padding:15px;
+      font-size:16px;font-weight:900;cursor:pointer;
+      box-shadow:0 4px 16px rgba(0,119,182,.35);transition:all .2s;
+      font-family:'Nunito',sans-serif;
+    }
+    .btn-calcular:disabled{background:#c0dae8;box-shadow:none;cursor:not-allowed;}
+    .btn-calcular:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 6px 22px rgba(0,119,182,.45);}
+
+    /* Pin en el mapa */
+    .map-pin{
+      width:32px;height:40px;position:relative;cursor:pointer;
+    }
+    .pin-dot{
+      width:24px;height:24px;background:#ff4757;border:3px solid #fff;
+      border-radius:50%;box-shadow:0 2px 10px rgba(255,71,87,.5);
+      position:absolute;top:0;left:4px;
+    }
+    .pin-tail{
+      width:0;height:0;border-left:8px solid transparent;
+      border-right:8px solid transparent;border-top:14px solid #ff4757;
+      position:absolute;top:20px;left:8px;
+    }
+    .pin-shadow{
+      width:10px;height:4px;background:rgba(0,0,0,.2);border-radius:50%;
+      position:absolute;bottom:0;left:11px;
+    }
+
+    /* ── SCREEN 3: LOADING ────────────────────────────── */
+    #s-loading{
+      background:linear-gradient(160deg,#e0f7ff 0%,#b8eaff 100%);
+      text-align:center;padding:32px;
+    }
+    .load-emoji{font-size:72px;animation:spin-wobble 1.5s ease-in-out infinite;display:block;margin-bottom:20px;}
+    @keyframes spin-wobble{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+    .load-title{font-size:22px;font-weight:900;color:#023e8a;margin-bottom:8px;}
+    .load-msg{font-size:14px;color:#0077b6;min-height:20px;transition:opacity .3s;font-weight:600;}
+
+    .load-bar-wrap{width:240px;height:8px;background:rgba(0,119,182,.15);border-radius:8px;margin:24px auto 0;overflow:hidden;}
+    .load-bar{height:100%;background:linear-gradient(90deg,#00b4d8,#0077b6);border-radius:8px;
+              width:0%;transition:width .4s ease;animation:loading 3.5s ease forwards;}
+    @keyframes loading{0%{width:0%}40%{width:45%}70%{width:70%}90%{width:88%}100%{width:95%}}
+
+    /* ── SCREEN 4: VERDICT ─────────────────────────────── */
+    #s-verdict{
+      background:#f0f9ff;padding:16px;overflow-y:auto;
+      justify-content:flex-start;padding-top:20px;
+    }
+
+    /* LA CARD INSTAGRAMMEABLE */
+    .verdict-card{
+      width:100%;max-width:400px;border-radius:28px;overflow:hidden;
+      box-shadow:0 16px 48px rgba(0,0,0,.2);position:relative;
+      flex-shrink:0;
+    }
+
+    .card-gradient{padding:32px 24px 28px;text-align:center;position:relative;}
+    .card-brand{
+      position:absolute;top:16px;left:20px;
+      font-size:13px;font-weight:900;color:rgba(255,255,255,.7);letter-spacing:.5px;
+    }
+    .card-share-badge{
+      position:absolute;top:16px;right:16px;
+      background:rgba(255,255,255,.25);border-radius:20px;
+      padding:4px 10px;font-size:10px;font-weight:800;color:rgba(255,255,255,.9);
+    }
+    .card-emoji{font-size:72px;display:block;margin-bottom:16px;
+               animation:pop .5s cubic-bezier(.36,.07,.19,.97) both;}
+    @keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+    .card-verdict-label{
+      font-size:12px;font-weight:800;color:rgba(255,255,255,.75);
+      text-transform:uppercase;letter-spacing:2px;margin-bottom:6px;
+    }
+    .card-verdict-title{
+      font-size:30px;font-weight:900;color:#fff;line-height:1.1;
+      margin-bottom:10px;text-shadow:0 2px 8px rgba(0,0,0,.2);
+    }
+    .card-verdict-msg{
+      font-size:14px;color:rgba(255,255,255,.9);line-height:1.6;
+      max-width:300px;margin:0 auto;
+    }
+
+    /* Onda separadora */
+    .card-wave-sep{display:block;margin-top:-2px;}
+
+    /* Datos reales */
+    .card-data{
+      background:#fff;padding:20px 24px;
+    }
+    .card-location{
+      display:flex;align-items:center;gap:6px;
+      font-size:13px;font-weight:800;color:#023e8a;margin-bottom:16px;
+    }
+    .card-location span{font-size:18px;}
+    .card-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px;}
+    .card-stat{
+      background:#f0f9ff;border-radius:12px;padding:10px;text-align:center;
+    }
+    .stat-val{font-size:17px;font-weight:900;color:#023e8a;}
+    .stat-lbl{font-size:9px;color:#6090b0;text-transform:uppercase;letter-spacing:.6px;margin-top:2px;}
+
+    .card-risk-bar-wrap{background:#e8f5ff;border-radius:8px;height:10px;overflow:hidden;margin-bottom:8px;}
+    .card-risk-bar{height:100%;border-radius:8px;transition:width .8s ease;}
+    .risk-bar-labels{display:flex;justify-content:space-between;font-size:9px;color:#90b0c8;margin-bottom:14px;}
+
+    .card-footer-note{
+      font-size:10px;color:#a0b8c8;text-align:center;line-height:1.5;
+    }
+
+    /* Botones de acción */
+    .verdict-actions{
+      width:100%;max-width:400px;display:flex;gap:10px;margin-top:14px;
+    }
+    .btn-share{
+      flex:1;background:linear-gradient(90deg,#00b4d8,#0077b6);
+      color:#fff;border:none;border-radius:14px;padding:14px;
+      font-size:14px;font-weight:800;cursor:pointer;font-family:'Nunito',sans-serif;
+      box-shadow:0 4px 16px rgba(0,119,182,.35);transition:all .2s;
+    }
+    .btn-share:hover{transform:translateY(-2px);}
+    .btn-retry{
+      flex:1;background:#fff;color:#0077b6;border:2px solid #c0dff0;
+      border-radius:14px;padding:14px;font-size:14px;font-weight:800;
+      cursor:pointer;font-family:'Nunito',sans-serif;transition:all .2s;
+    }
+    .btn-retry:hover{border-color:#00b4d8;}
+
+    /* Verdicts colors */
+    .v-safe     .card-gradient{background:linear-gradient(160deg,#11998e,#38ef7d);}
+    .v-good     .card-gradient{background:linear-gradient(160deg,#56ab2f,#a8e063);}
+    .v-watch    .card-gradient{background:linear-gradient(160deg,#f7971e,#ffd200);}
+    .v-danger   .card-gradient{background:linear-gradient(160deg,#f85032,#e73827);}
+    .v-atlantis .card-gradient{background:linear-gradient(160deg,#4b00e0,#8360c3);}
+
+    .v-safe     .card-risk-bar{background:linear-gradient(90deg,#11998e,#38ef7d);}
+    .v-good     .card-risk-bar{background:linear-gradient(90deg,#56ab2f,#a8e063);}
+    .v-watch    .card-risk-bar{background:linear-gradient(90deg,#f7971e,#ffd200);}
+    .v-danger   .card-risk-bar{background:linear-gradient(90deg,#f85032,#e73827);}
+    .v-atlantis .card-risk-bar{background:linear-gradient(90deg,#4b00e0,#8360c3);}
+
+    /* Wave separator colors */
+    .v-safe     .wave-fill{fill:#fff;}
+    .v-good     .wave-fill{fill:#fff;}
+    .v-watch    .wave-fill{fill:#fff;}
+    .v-danger   .wave-fill{fill:#fff;}
+    .v-atlantis .wave-fill{fill:#fff;}
+
+    /* Leaflet overrides */
+    .leaflet-popup-content-wrapper{
+      font-family:'Nunito',sans-serif;border-radius:16px;
+      border:2px solid #c0e8ff;box-shadow:0 8px 24px rgba(0,0,0,.15);
+    }
+    .leaflet-popup-tip{background:#fff;}
+
+    @media(max-width:400px){
+      .card-verdict-title{font-size:24px;}
+      .card-emoji{font-size:60px;}
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── SCREEN 1: LANDING ──────────────────────────────────────────────── -->
+<div class="screen" id="s-landing">
+  <span class="wave-emoji">🌊</span>
+  <h1 class="landing-title">¿Mi casa se va<br>a <span>inundar?</span></h1>
+  <p class="landing-sub">
+    Aquí en Tabasco ya sabemos lo que es el agua. Pero el mar tiene otros planes para los próximos años. Señala tu casa y te decimos si debes preocuparte... o comprar cayuco.
+  </p>
+  <button class="btn-primary" onclick="goTo('s-map')">¡A ver qué dice! →</button>
+  <p class="landing-note">Datos del IPCC AR6 · Solo educativo · El 2007 fue solo el aperitivo*</p>
+
+  <div class="waves-bottom">
+    <svg viewBox="0 0 1440 120" xmlns="http://www.w3.org/2000/svg">
+      <path fill="rgba(255,255,255,0.15)" d="M0,64L48,69.3C96,75,192,85,288,80C384,75,480,53,576,48C672,43,768,53,864,64C960,75,1056,85,1152,80C1248,75,1344,53,1392,42.7L1440,32L1440,120L0,120Z"/>
+      <path fill="rgba(255,255,255,0.08)" d="M0,96L48,90.7C96,85,192,75,288,80C384,85,480,107,576,112C672,117,768,107,864,96C960,85,1056,75,1152,80C1248,85,1344,107,1392,117.3L1440,128L1440,120L0,120Z"/>
+    </svg>
+  </div>
+</div>
+
+<!-- ── SCREEN 2: MAPA ──────────────────────────────────────────────────── -->
+<div class="screen hidden" id="s-map">
+  <div class="map-header">
+    <button class="back-btn" onclick="goTo('s-landing')">←</button>
+    <h2>Señala tu casa 📍</h2>
+    <div class="step-badge">Paso 1 de 1</div>
+  </div>
+  <div class="map-instruction">
+    👇 Toca exactamente dónde está tu casa, chico
+  </div>
+  <div id="map"></div>
+  <div class="map-footer">
+    <div class="year-selector">
+      <div class="year-label">¿Para qué año quieres saber? 📅</div>
+      <div class="year-btns">
+        <button class="yr-btn" onclick="setYear(2030)">2030<br><small style="font-weight:600;font-size:10px;opacity:.7">En 4 años</small></button>
+        <button class="yr-btn active" onclick="setYear(2040)">2040<br><small style="font-weight:600;font-size:10px;opacity:.7">En 14 años</small></button>
+        <button class="yr-btn" onclick="setYear(2050)">2050<br><small style="font-weight:600;font-size:10px;opacity:.7">En 24 años</small></button>
+      </div>
+    </div>
+    <button class="btn-calcular" id="calcBtn" disabled onclick="calcular()">
+      Primero señala tu casa en el mapa 👆
+    </button>
+  </div>
+</div>
+
+<!-- ── SCREEN 3: LOADING ───────────────────────────────────────────────── -->
+<div class="screen hidden" id="s-loading">
+  <span class="load-emoji" id="loadEmoji">🔭</span>
+  <div class="load-title">Consultando al océano...</div>
+  <div class="load-msg" id="loadMsg">Preguntándole al mar sus planes... 👀</div>
+  <div class="load-bar-wrap"><div class="load-bar" id="loadBar"></div></div>
+</div>
+
+<!-- ── SCREEN 4: VERDICT ───────────────────────────────────────────────── -->
+<div class="screen hidden" id="s-verdict">
+
+  <div class="verdict-card" id="verdictCard">
+    <div class="card-gradient">
+      <div class="card-brand">🌊 SeaRise</div>
+      <div class="card-share-badge">📸 Compartir</div>
+      <span class="card-emoji" id="vEmoji">🏠</span>
+      <div class="card-verdict-label">El veredicto es...</div>
+      <div class="card-verdict-title" id="vTitle">Cargando...</div>
+      <div class="card-verdict-msg" id="vMsg"></div>
+    </div>
+
+    <!-- Ola separadora SVG -->
+    <svg class="card-wave-sep" viewBox="0 0 400 40" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" width="100%" height="40">
+      <path class="wave-fill" d="M0,20 C80,40 160,0 240,20 C320,40 370,10 400,20 L400,40 L0,40 Z"/>
+    </svg>
+
+    <div class="card-data">
+      <div class="card-location">
+        <span>📍</span>
+        <span id="vLocation">Cargando ubicación...</span>
+      </div>
+
+      <div class="card-stats">
+        <div class="card-stat">
+          <div class="stat-val" id="vElev">—</div>
+          <div class="stat-lbl">Tu altitud</div>
+        </div>
+        <div class="card-stat">
+          <div class="stat-val" id="vRise">—</div>
+          <div class="stat-lbl">Subida del mar</div>
+        </div>
+        <div class="card-stat">
+          <div class="stat-val" id="vMargin">—</div>
+          <div class="stat-lbl">Tu margen</div>
+        </div>
+      </div>
+
+      <div class="card-risk-bar-wrap">
+        <div class="card-risk-bar" id="vBar" style="width:0%"></div>
+      </div>
+      <div class="risk-bar-labels">
+        <span>Inundado</span>
+        <span>Peligro</span>
+        <span>Precaución</span>
+        <span>Seguro</span>
+      </div>
+
+      <div class="card-footer-note" id="vNote"></div>
+    </div>
+  </div>
+
+  <div class="verdict-actions">
+    <button class="btn-share" onclick="compartir()">📸 Compartir resultado</button>
+    <button class="btn-retry" onclick="reintentar()">🔄 Probar otra casa</button>
+  </div>
+
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ── ESTADO ────────────────────────────────────────────────────────────────────
+let map, pinMarker;
+let selectedLat = null, selectedLng = null;
+let selectedYear = 2040;
+
+// ── PROYECCIONES IPCC AR6 ─────────────────────────────────────────────────────
+const PROJ = {
+  2026:.018, 2027:.025, 2028:.032, 2029:.04,
+  2030:.06,  2032:.08,  2035:.11,  2038:.15,
+  2040:.18,  2043:.21,  2045:.24,  2047:.28,
+  2050:.32
+};
+
+function getSeaRise(year) {
+  const keys = Object.keys(PROJ).map(Number).sort((a,b)=>a-b);
+  if (year <= keys[0]) return PROJ[keys[0]];
+  if (year >= keys[keys.length-1]) return PROJ[keys[keys.length-1]];
+  for (let i = 0; i < keys.length-1; i++) {
+    if (year >= keys[i] && year <= keys[i+1]) {
+      const t = (year-keys[i])/(keys[i+1]-keys[i]);
+      return PROJ[keys[i]] + t*(PROJ[keys[i+1]]-PROJ[keys[i]]);
+    }
+  }
+  return 0;
+}
+
+// ── VERDICTS ──────────────────────────────────────────────────────────────────
+const VERDICTS = [
+  {
+    key:'atlantis', minMargin:-Infinity, maxMargin:1,
+    emojis:['🛶','🌊','🐟','🤿'],
+    titles:['¡El mar ya tiene tus llaves!','¡Ya eres vecino del Golfo!','¡El agua ya pagó renta!','Spoiler: sí se inunda'],
+    msgs:[
+      (m,y)=>`Con apenas ${m.toFixed(1)}m sobre el mar proyectado pa' ${y}, tu casa ya tiene dirección en el fondo del golfo. El 2007 fue de práctica comparado con esto. Habla con Protección Civil, esto va en serio. 🌊`,
+      (m,y)=>`Mira chico, ${m.toFixed(1)}m de margen no alcanza ni pa' poner la tele a salvo. Para ${y} el mar va a conocer tu sala mejor que tus visitas. Sálvate lo que puedas. 📺`,
+      (m,y)=>`Pa' ${y} el agua no te va a pedir permiso pa' entrar, con ${m.toFixed(1)}m de margen el mar ya es básicamente tu copropiedad. Los peces van a ser tus vecinos más puntuales. 🐠`,
+      (m,y)=>`${m.toFixed(1)}m. ESO es lo que te separa del mar pa' ${y}. Para que te des una idea: eso es menos que tu vecino de enfrente que nunca saluda. Muy poca distancia, chico. 😬`,
+    ],
+    class:'v-atlantis', barWidth:10,
+    note:'Zona de alto riesgo costero. Consulta con Protección Civil. El 2007 fue una advertencia, no el final.'
+  },
+  {
+    key:'danger', minMargin:1, maxMargin:3,
+    emojis:['😰','🌀','⛵','😬'],
+    titles:['¡Aguas con el agua!','El mar tiene tus datos','¡Consíguete una panga!','Situación: complicada'],
+    msgs:[
+      (m,y)=>`${m.toFixed(1)}m de margen pa' ${y}. Aquí en Tabasco ya sabemos que cuando el Grijalva se enoja se enoja de a de veras, y ahora imagínate con el mar también queriendo entrar. El agua trabaja en equipo. 🌀`,
+      (m,y)=>`Pa' ${y} tienes ${m.toFixed(1)}m entre tú y el desastre. En Tabasco eso se llama "martes de temporal". No es para que entres en pánico, pero tampoco para que te quedes sin plan B. 💧`,
+      (m,y)=>`Con ${m.toFixed(1)}m de margen pa' ${y}, un huracán con ganas te puede dejar la sala como alberca. Y en Tabasco los huracanes SÍ tienen ganas, chico. Pregúntale al 2007. 🌀`,
+      (m,y)=>`${m.toFixed(1)}m pa' ${y}. O sea que si el mar estornuda fuerte, llega a tu puerta. Empieza a quererle a tus muebles de plástico, esos sí flotan. 🪑`,
+    ],
+    class:'v-danger', barWidth:30,
+    note:'Zona vulnerable a tormentas tropicales. En Tabasco "aguas" no es solo un dicho, es protocolo.'
+  },
+  {
+    key:'watch', minMargin:3, maxMargin:6,
+    emojis:['🤔','👀','🌧️','😅'],
+    titles:['Tá medio cañón','No está de más preocuparse','El mar te tiene en su lista','Situación: vigilar'],
+    msgs:[
+      (m,y)=>`${m.toFixed(1)}m de margen pa' ${y}. No estás en lo peor, pero en Tabasco ya sabemos: si no es el Usumacinta, es el Grijalva; si no es el Grijalva, es la lluvia; y ahora va a ser también el mar. El agua siempre encuentra la forma. 💧`,
+      (m,y)=>`Pa' ${y} tienes ${m.toFixed(1)}m de margen. Eso está bien... hasta que llegue un huracán con actitud. Aquí en Tabasco sabemos que el agua no pide cita previa antes de visitar. 🌧️`,
+      (m,y)=>`${m.toFixed(1)}m pa' ${y}. No vas a necesitar un bote mañana, pero tampoco te hagas el occiso con el tema. Tus abuelos ya vivieron el 2007 y saben que el agua en Tabasco es muy creativa. 🏠`,
+      (m,y)=>`Para ${y} tienes ${m.toFixed(1)}m sobre el nivel proyectado. Estás a salvo de momento, pero el mar está tomando nota. Guarda tantito los muebles del patio cuando llegue temporada. 🌿`,
+    ],
+    class:'v-watch', barWidth:55,
+    note:'Vulnerable ante huracanes mayores. Un seguro de daños nunca está de más por estos rumbos.'
+  },
+  {
+    key:'good', minMargin:6, maxMargin:10,
+    emojis:['😌','🙂','🌴','😎'],
+    titles:['Por ahorita te la rifas','De momento vas bien','Tranquilo, chico','El mar no llega... todavía'],
+    msgs:[
+      (m,y)=>`${m.toFixed(1)}m entre tú y el mar pa' ${y}. De momento estás bien, mejor que la mitad del estado en el 2007 eso sí. Pero en Tabasco uno nunca le dice "aquí no pasas" al agua, porque el agua siempre encuentra cómo. 🌿`,
+      (m,y)=>`Pa' ${y} tienes ${m.toFixed(1)}m de margen. El mar lo intenta pero no llega. Aunque si manda a un huracán Cat 5 de comisionado... ya sería otra conversación. Por ahora duerme tranquilo. 😴`,
+      (m,y)=>`${m.toFixed(1)}m sobre el nivel proyectado pa' ${y}. Estás a salvo, aunque "a salvo en Tabasco" es un concepto relativo porque aquí el agua tiene imaginación. De momento, tú ganas. 🏆`,
+      (m,y)=>`Para ${y} el mar no tiene planeado visitarte todavía. ${m.toFixed(1)}m de margen te da tiempo pa' vivir tranquilo... y pa' ayudarle a los vecinos que sí están más bajito. 🤝`,
+    ],
+    class:'v-good', barWidth:75,
+    note:'Bajo riesgo para 2026-2050. En Tabasco nunca está de más tener un plan B con el agua.'
+  },
+  {
+    key:'safe', minMargin:10, maxMargin:Infinity,
+    emojis:['🥳','🎉','😎','🌟'],
+    titles:['¡Tás de pelos, chico!','¡Tu casa está bien acá arriba!','¡Salvo y sano!','El mar ni te pela'],
+    msgs:[
+      (m,y)=>`¡${m.toFixed(0)}m sobre el nivel proyectado pa' ${y}! En Tabasco eso es un lujazo. Mientras medio estado anda viendo cómo crece el río, tú vas a estar de lo más tranquilo. ¡Disfrútalo! 🌴`,
+      (m,y)=>`${m.toFixed(0)}m de margen pa' ${y}. El mar tendría que subir tantísimo pa' alcanzarte que para entonces ya todos estaríamos viviendo en el espacio. Tu casa está bien, chico. 🚀`,
+      (m,y)=>`Pa' ${y} estás a ${m.toFixed(0)}m sobre el nivel del mar proyectado. Básicamente el océano te ve y dice "ese está muy alto, siguiente". Puedes dormir con las dos orejas, como dicen por acá. 😴`,
+      (m,y)=>`¡${m.toFixed(0)}m! Eso es mucho margen, chico. Para ${y} el mar ni se va a acordar que existes. Aprovecha y presume con los vecinos que están más bajito, pero con cariño. 😄`,
+    ],
+    class:'v-safe', barWidth:95,
+    note:'Sin riesgo significativo para 2026-2050. Eres de los afortunados en esta tierra de aguas.'
+  }
+];
+
+function getVerdict(margin) {
+  return VERDICTS.find(v => margin >= v.minMargin && margin < v.maxMargin) || VERDICTS[0];
+}
+
+// ── NAVEGACIÓN ────────────────────────────────────────────────────────────────
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+  if (id === 's-map' && !map) initMap();
+}
+
+// ── YEAR ──────────────────────────────────────────────────────────────────────
+function setYear(y) {
+  selectedYear = y;
+  document.querySelectorAll('.yr-btn').forEach(b => b.classList.remove('active'));
+  event.target.closest('.yr-btn').classList.add('active');
+}
+
+// ── INIT MAP ──────────────────────────────────────────────────────────────────
+function initMap() {
+  map = L.map('map',{zoomControl:true}).setView([17.9869,-92.9303], 9);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    attribution:'© OpenStreetMap, © CARTO', subdomains:'abcd', maxZoom:19
+  }).addTo(map);
+
+  map.on('click', e => setPin(e.latlng.lat, e.latlng.lng));
+}
+
+function setPin(lat, lng) {
+  selectedLat = lat;
+  selectedLng = lng;
+
+  if (pinMarker) map.removeLayer(pinMarker);
+
+  const icon = L.divIcon({
+    html:`<div class="map-pin">
+            <div class="pin-dot"></div>
+            <div class="pin-tail"></div>
+            <div class="pin-shadow"></div>
+          </div>`,
+    iconSize:[32,44], iconAnchor:[16,44], className:''
+  });
+  pinMarker = L.marker([lat,lng],{icon}).addTo(map);
+  pinMarker.bindPopup(`<b style="font-family:Nunito">📍 ¡Aquí está tu casa!</b><br><small style="color:#666">${lat.toFixed(4)}, ${lng.toFixed(4)}</small>`).openPopup();
+
+  const btn = document.getElementById('calcBtn');
+  btn.disabled = false;
+  btn.textContent = '¡A ver qué dice el mar! 🔮';
+}
+
+// ── CALCULAR ──────────────────────────────────────────────────────────────────
+async function calcular() {
+  if (!selectedLat) return;
+  goTo('s-loading');
+  resetLoadBar();
+  runLoadMessages();
+
+  let elevation = null;
+  let locationName = `${selectedLat.toFixed(3)}, ${selectedLng.toFixed(3)}`;
+
+  try {
+    // Elevación
+    const r = await fetch(
+      `https://api.open-elevation.com/api/v1/lookup?locations=${selectedLat.toFixed(6)},${selectedLng.toFixed(6)}`,
+      { signal: AbortSignal.timeout(12000) }
+    );
+    const d = await r.json();
+    elevation = d.results[0].elevation;
+  } catch(e) {
+    elevation = null;
+  }
+
+  try {
+    // Geocodificación inversa (nombre del lugar)
+    const r2 = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?lat=${selectedLat}&lon=${selectedLng}&format=json&accept-language=es`,
+      { signal: AbortSignal.timeout(6000), headers:{ 'Accept-Language':'es' } }
+    );
+    const d2 = await r2.json();
+    const addr = d2.address;
+    locationName = addr.city || addr.town || addr.village || addr.municipality ||
+                   addr.county || addr.state || 'Tu ubicación';
+    if (addr.state && locationName !== addr.state) locationName += ', ' + addr.state;
+  } catch(e) {}
+
+  setTimeout(() => {
+    if (elevation === null) {
+      goTo('s-map');
+      alert('😕 No se pudo obtener la altitud de ese punto.\n\nEl servidor de elevación está tardando o no disponible. Intenta de nuevo en un momento.');
+      return;
+    }
+    showVerdict(elevation, locationName);
+  }, 500);
+}
+
+// ── MOSTRAR VEREDICTO ─────────────────────────────────────────────────────────
+function showVerdict(elevation, locationName) {
+  const seaRise = getSeaRise(selectedYear);
+  const margin = elevation - seaRise;
+  const v = getVerdict(margin);
+
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+  const card = document.getElementById('verdictCard');
+  card.className = 'verdict-card ' + v.class;
+
+  document.getElementById('vEmoji').textContent = pick(v.emojis);
+  document.getElementById('vTitle').textContent = pick(v.titles);
+  document.getElementById('vMsg').textContent = pick(v.msgs)(margin, selectedYear);
+  document.getElementById('vLocation').textContent = locationName + ' · ' + selectedYear;
+
+  document.getElementById('vElev').textContent = elevation.toFixed(1) + 'm';
+  document.getElementById('vRise').textContent = '+' + seaRise.toFixed(2) + 'm';
+  document.getElementById('vMargin').textContent = margin.toFixed(2) + 'm';
+
+  // Barra de riesgo animada
+  setTimeout(() => {
+    document.getElementById('vBar').style.width = v.barWidth + '%';
+  }, 300);
+
+  document.getElementById('vNote').textContent = v.note;
+
+  goTo('s-verdict');
+}
+
+// ── COMPARTIR ─────────────────────────────────────────────────────────────────
+async function compartir() {
+  const text = `🌊 ¿Mi casa se va a inundar?\n` +
+               `${document.getElementById('vTitle').textContent}\n\n` +
+               `📍 ${document.getElementById('vLocation').textContent}\n` +
+               `${document.getElementById('vEmoji').textContent} ${document.getElementById('vMsg').textContent}\n\n` +
+               `Descúbrelo tú también en SeaRise 🌊`;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title:'¿Mi casa se va a inundar? 🌊', text });
+      return;
+    } catch(e) {}
+  }
+
+  // Fallback: copiar al clipboard
+  try {
+    await navigator.clipboard.writeText(text);
+    alert('✅ ¡Resultado copiado!\nPégalo en tus redes 📱');
+  } catch(e) {
+    alert('📸 Toma una captura de pantalla y compártela en tus redes');
+  }
+}
+
+function reintentar() {
+  selectedLat = null;
+  selectedLng = null;
+  if (pinMarker && map) { map.removeLayer(pinMarker); pinMarker = null; }
+  document.getElementById('calcBtn').disabled = true;
+  document.getElementById('calcBtn').textContent = 'Selecciona un punto primero 👆';
+  document.getElementById('vBar').style.width = '0%';
+  goTo('s-map');
+}
+
+// ── LOADING MESSAGES ──────────────────────────────────────────────────────────
+const LOAD_MESSAGES = [
+  { emoji:'🌊', msg:'Preguntándole al Grijalva y al Usumacinta sus planes...' },
+  { emoji:'🛶', msg:'Calculando si vas a necesitar cayuco o panga...' },
+  { emoji:'📊', msg:'Consultando datos del IPCC... hay muchos números, chico...' },
+  { emoji:'🌡️', msg:'El planeta dice que sí está caliente, gracias por preguntar...' },
+  { emoji:'🗺️', msg:'Buscando tu casa en el mapa del futuro...' },
+  { emoji:'🤔', msg:'El mar está "evaluando opciones" pa\' tu colonia...' },
+];
+
+function resetLoadBar() {
+  const bar = document.getElementById('loadBar');
+  bar.style.transition = 'none';
+  bar.style.width = '0%';
+  setTimeout(() => { bar.style.transition = 'width .4s ease'; }, 50);
+}
+
+function runLoadMessages() {
+  let i = 0;
+  const interval = setInterval(() => {
+    if (i >= LOAD_MESSAGES.length) { clearInterval(interval); return; }
+    const m = LOAD_MESSAGES[i];
+    document.getElementById('loadEmoji').textContent = m.emoji;
+    document.getElementById('loadMsg').textContent = m.msg;
+    i++;
+  }, 600);
+}
+</script>
+</body>
+</html>
